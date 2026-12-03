@@ -12,8 +12,16 @@ import {
   type EditableProfileDto,
 } from "@/lib/actions/profile";
 import { RequiredMark } from "@/components/required-mark";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ZipCodeInput } from "@/components/zip-code-input";
 import { PhoneField } from "@/components/phone-field";
+import { cn } from "@/lib/utils";
 import { PROFILE_AVATAR_MAX_BYTES, PROFILE_AVATAR_MAX_LABEL } from "@/lib/profile/avatar";
 import {
   isUsStateCode,
@@ -91,35 +99,50 @@ function Section({
                   </Link>
                 ) : null}
               </div>
-              {field.kind === "select-sex" ? (
-                <select
-                  id={`profile-${field.key}`}
-                  value={form.sex ?? ""}
-                  onChange={(e) => onChange("sex", e.target.value)}
-                  aria-invalid={message ? true : undefined}
-                  className={`w-full ${fieldControlClass} ${invalidClass}`}
+              {field.kind === "select-sex" || field.kind === "select-state" ? (
+                <Select
+                  value={
+                    field.kind === "select-sex"
+                      ? (form.sex ?? undefined)
+                      : isUsStateCode(form.stateCode)
+                        ? form.stateCode.toUpperCase()
+                        : undefined
+                  }
+                  onValueChange={(value) => onChange(field.key, value)}
                 >
-                  <option value="">Select gender</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
-                </select>
-              ) : field.kind === "select-state" ? (
-                <select
-                  id={`profile-${field.key}`}
-                  value={isUsStateCode(form.stateCode) ? form.stateCode.toUpperCase() : ""}
-                  onChange={(e) => onChange("stateCode", e.target.value)}
-                  aria-required={field.required}
-                  aria-invalid={message ? true : undefined}
-                  className={`w-full ${fieldControlClass} ${invalidClass}`}
-                >
-                  <option value="">Select state</option>
-                  {US_STATES.map((state) => (
-                    <option key={state.code} value={state.code}>
-                      {state.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    id={`profile-${field.key}`}
+                    aria-invalid={message ? true : undefined}
+                    aria-required={field.required}
+                    className={cn(fieldControlClass, "w-full", invalidClass)}
+                  >
+                    <SelectValue
+                      placeholder={field.kind === "select-sex" ? "Select gender" : "Select state"}
+                    />
+                  </SelectTrigger>
+                  <SelectContent
+                    position="popper"
+                    side="bottom"
+                    align="start"
+                    sideOffset={6}
+                    collisionPadding={16}
+                    className="max-h-72 rounded-[14px] border-[#E8EEED] bg-white"
+                  >
+                    {field.kind === "select-sex" ? (
+                      <>
+                        <SelectItem value="male">Male</SelectItem>
+                        <SelectItem value="female">Female</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </>
+                    ) : (
+                      US_STATES.map((state) => (
+                        <SelectItem key={state.code} value={state.code}>
+                          {state.name}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
               ) : field.kind === "country" ? (
                 <input
                   id={`profile-${field.key}`}
