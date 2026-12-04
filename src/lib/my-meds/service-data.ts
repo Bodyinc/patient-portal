@@ -10,6 +10,7 @@ import { healAndFetchPendingAdditionalPayments } from "@/lib/orders/additional-p
 import { fetchPendingMedicineConsents } from "@/lib/orders/medicine-change";
 import { maybeReconcileIncompleteSubscription } from "@/lib/stripe/reconcile";
 import { canRequestManualRefill } from "@/lib/orders/refill-eligibility";
+import { applyRenewalCheckinDue } from "@/lib/orders/renewal-checkin";
 import { isConsultationApproved } from "@/lib/orders/status";
 import { maybeSyncSubscriptionPeriodEnds } from "@/lib/stripe/sync-period-end";
 import type { Json } from "@/lib/supabase/types";
@@ -181,6 +182,7 @@ function mapActiveMedication(
       orderStatus: order?.status ?? null,
       tenureEndsAt: subscription.current_period_end,
     }),
+    renewalCheckinDue: false,
     trackingNumber: order?.trackingNumber?.trim() || null,
     consultationApproved: order
       ? isConsultationApproved(order.status, order.requiresConsultation)
@@ -267,8 +269,13 @@ export async function fetchActiveMedications(
     rows.map((row) => row.id),
   );
 
-  return withSharedCheckoutTracking(
+  const meds = withSharedCheckoutTracking(
     rows.map((row) => mapActiveMedication(row, orderStatusBySubscription.get(row.id) ?? null)),
+  );
+  return applyRenewalCheckinDue(
+    userId,
+    meds,
+    new Map(rows.map((row) => [row.id, !row.cancel_at_period_end])),
   );
 }
 
@@ -517,10 +524,14 @@ export async function fetchMyMedsPageData(
     userId,
     activeRows.map((row) => row.id),
   );
-  const activeMedications = withSharedCheckoutTracking(
-    activeRows.map((row) =>
-      mapActiveMedication(row, orderStatusBySubscription.get(row.id) ?? null),
+  const activeMedications = await applyRenewalCheckinDue(
+    userId,
+    withSharedCheckoutTracking(
+      activeRows.map((row) =>
+        mapActiveMedication(row, orderStatusBySubscription.get(row.id) ?? null),
+      ),
     ),
+    new Map(activeRows.map((row) => [row.id, !row.cancel_at_period_end])),
   );
 
   const activeMedicineIds = new Set(

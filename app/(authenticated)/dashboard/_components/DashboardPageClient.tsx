@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { formatPortalDate } from "@/lib/date-format";
 import { isExternalMedicineImage } from "@/lib/intake/medicine-image";
 import type { DashboardPageDataDto } from "@/lib/dashboard/types";
+import { buildRenewalCheckinHref } from "@/lib/orders/renewal-checkin-href";
 import { buildShopCheckoutHref } from "@/lib/shop/checkout-href";
 import { cn } from "@/lib/utils";
 
@@ -80,13 +81,17 @@ export default function DashboardPageClient({ data, showShop = false }: Dashboar
 
   function handleRefillRequest() {
     if (!data.treatment?.medicineId) return;
+    const links = {
+      medicineId: data.treatment.medicineId,
+      subscriptionId: data.treatment.subscriptionId,
+      variantId: data.treatment.variantId,
+      packageId: data.treatment.packageId,
+      from: "dashboard",
+    };
     router.push(
-      buildShopCheckoutHref({
-        medicineId: data.treatment.medicineId,
-        variantId: data.treatment.variantId,
-        packageId: data.treatment.packageId,
-        from: "dashboard",
-      }),
+      data.treatment.renewalCheckinDue
+        ? buildRenewalCheckinHref(links)
+        : buildShopCheckoutHref(links),
     );
   }
 
@@ -168,6 +173,34 @@ export default function DashboardPageClient({ data, showShop = false }: Dashboar
                   className="h-[46px] w-full rounded-full border-[#152A51] px-6 text-sm font-medium text-[#152A51] hover:bg-[#F3F6F6] sm:w-fit"
                 >
                   <Link href={`/orders/${dueConsent.requestId}?action=reject`}>Reject</Link>
+                </Button>
+              </div>
+            </>
+          ) : data.treatment?.renewalCheckinDue && data.treatment.medicineId ? (
+            <>
+              <h3 className="text-[26px] font-medium leading-snug tracking-[-0.3px] text-[#152A51]">
+                Renewal check-in
+              </h3>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#152A51]/80 sm:text-[15px] sm:leading-7">
+                Before your {data.treatment.name} renewal is processed, tell your provider how you
+                are doing on this treatment.
+              </p>
+              <div className="mt-auto pt-5">
+                <Button
+                  asChild
+                  className="h-[46px] w-full rounded-full bg-[#E3E084] px-6 text-sm font-medium text-[#152A51] hover:bg-[#D9D674] sm:w-fit"
+                >
+                  <Link
+                    href={buildRenewalCheckinHref({
+                      medicineId: data.treatment.medicineId,
+                      subscriptionId: data.treatment.subscriptionId,
+                      variantId: data.treatment.variantId,
+                      packageId: data.treatment.packageId,
+                      from: "dashboard",
+                    })}
+                  >
+                    Complete check-in
+                  </Link>
                 </Button>
               </div>
             </>
@@ -327,13 +360,13 @@ export default function DashboardPageClient({ data, showShop = false }: Dashboar
                     }
                   />
                 ) : null}
-                {canRefill ? (
+                {canRefill || data.treatment.renewalCheckinDue ? (
                   <button
                     type="button"
                     onClick={handleRefillRequest}
                     className="inline-flex h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#152A51]/20 bg-white px-5 text-sm font-medium text-[#152A51] hover:bg-[#F3F6F6]"
                   >
-                    New Refill Request
+                    {canRefill ? "New Refill Request" : "Complete check-in"}
                     <ArrowRight className="h-4 w-4 shrink-0" />
                   </button>
                 ) : null}

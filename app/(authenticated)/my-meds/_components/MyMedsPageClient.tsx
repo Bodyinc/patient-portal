@@ -6,8 +6,6 @@ import { useEffect, useState, useTransition } from "react";
 import AdditionalPaymentBanner, {
   MedicineChangeConsentBanner,
 } from "@/components/AdditionalPaymentBanner";
-import type { PortalOfferDto } from "@/lib/offers/types";
-
 import CurrentMedicationCard, { ActiveMedicationsEmptyState } from "./CurrentMedicationCard";
 import DeliverySupportBanner from "./DeliverySupportBanner";
 import MedicationRequestsSection from "./MedicationRequestsSection";
@@ -24,7 +22,6 @@ type MyMedsPageClientProps = {
   referralCode: string;
   referralLink: string;
   rewardCents: number;
-  offer?: PortalOfferDto | null;
   paymentJustCompleted?: boolean;
 };
 
@@ -36,7 +33,6 @@ export default function MyMedsPageClient({
   referralCode,
   referralLink,
   rewardCents,
-  offer = null,
   paymentJustCompleted = false,
 }: MyMedsPageClientProps) {
   const router = useRouter();
@@ -78,7 +74,7 @@ export default function MyMedsPageClient({
 
   return (
     <div className="space-y-4 px-4">
-      <MyMedsHeader fullName={fullName} patientId={patientId} avatarUrl={avatarUrl} offer={offer} />
+      <MyMedsHeader fullName={fullName} patientId={patientId} avatarUrl={avatarUrl} />
 
       {paymentJustCompleted && !stillDue ? (
         <p className="rounded-[16px] border border-[#C8E6D0] bg-[#E0FAE8] px-4 py-3 text-sm text-[#34845F]">

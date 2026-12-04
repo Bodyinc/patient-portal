@@ -5,6 +5,7 @@ export const PATIENT_STATUS_LABELS: Record<string, string> = {
   payment_completed: "Payment received",
   provider_assigned: "Practitioner assigned",
   pending_review: "Prescription under review",
+  awaiting_renewal_checkin: "Renewal check-in needed",
   awaiting_additional_payment: "Additional payment required",
   approved: "Prescription approved",
   prescribed: "Prescription ready",
@@ -60,6 +61,23 @@ export function buildTimeline(params: {
   atByStatus: Map<string, string>;
 }): TimelineStep[] {
   const { requiresConsultation, currentStatus, occurred, atByStatus } = params;
+
+  if (currentStatus === "awaiting_renewal_checkin") {
+    return [
+      {
+        key: "payment_completed",
+        label: patientStatusLabel("payment_completed"),
+        state: "done",
+        at: atByStatus.get("payment_completed") ?? null,
+      },
+      {
+        key: "awaiting_renewal_checkin",
+        label: patientStatusLabel("awaiting_renewal_checkin"),
+        state: "current",
+        at: null,
+      },
+    ];
+  }
 
   const stages: string[] = ["payment_completed", "provider_assigned"];
   if (requiresConsultation) stages.push("pending_review");

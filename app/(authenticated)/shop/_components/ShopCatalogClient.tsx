@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-import type { PortalOfferDto } from "@/lib/offers/types";
 import { getShopCatalogFromService } from "@/lib/shop/client";
 import { userFacingMessage } from "@/lib/user-message";
 import type { ShopCategoryDto, ShopMedicinesListDto, ShopSortOption } from "@/lib/shop/types";
@@ -20,7 +19,6 @@ type ShopCatalogClientProps = {
   fullName: string;
   patientId: string;
   avatarUrl: string | null;
-  offer?: PortalOfferDto | null;
   autopayMedicineIds?: string[];
 };
 
@@ -38,7 +36,6 @@ export default function ShopCatalogClient({
   fullName,
   patientId,
   avatarUrl,
-  offer = null,
   autopayMedicineIds = [],
 }: ShopCatalogClientProps) {
   const pathname = usePathname();
@@ -118,7 +115,6 @@ export default function ShopCatalogClient({
         currentCategorySlug={category}
         sortBy={sortBy}
         searchPending={isPending}
-        offer={offer}
         onSearchChange={(value) => {
           setSearchInput(value);
         }}

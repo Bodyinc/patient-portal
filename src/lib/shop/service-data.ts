@@ -1,4 +1,9 @@
 import { resolveMedicineImageSrc } from "@/lib/intake/medicine-image";
+import {
+  RENEWAL_CHECKIN_DECLINED_MESSAGE,
+  RENEWAL_CHECKIN_REQUIRED_MESSAGE,
+  renewalCheckoutGate,
+} from "@/lib/orders/renewal-checkin";
 import { formatOrderId } from "@/lib/orders/order-id";
 import { missingOrderDetailsMessage } from "@/lib/profile/shipping-address";
 import { userFacingMessage } from "@/lib/user-message";
@@ -353,6 +358,12 @@ export async function createShopCheckoutOrderData(options: {
   input: ShopCheckoutOrderCreateInput;
 }): Promise<ShopCheckoutOrderDto> {
   const { userId, input } = options;
+
+  const renewalGate = await renewalCheckoutGate(userId, input.medicineId, {
+    packageId: input.packageId,
+  });
+  if (renewalGate?.action === "form") throw new Error(RENEWAL_CHECKIN_REQUIRED_MESSAGE);
+  if (renewalGate?.action === "declined") throw new Error(RENEWAL_CHECKIN_DECLINED_MESSAGE);
 
   const { data: profile } = await supabaseAdmin
     .from("profiles")

@@ -14,7 +14,6 @@ import { getCheckoutDiscount } from "@/lib/actions/stripe-checkout";
 import { userFacingMessage } from "@/lib/user-message";
 import { getShopOrderFees } from "@/lib/actions/fees";
 import { getStripeJs } from "@/lib/stripe/client";
-import type { PortalOfferDto } from "@/lib/offers/types";
 import type { CheckoutBootstrap, CheckoutPlanId } from "./types";
 
 type ShopCheckoutClientProps = {
@@ -27,7 +26,6 @@ type ShopCheckoutClientProps = {
   initialPackageId?: string | null;
   walletCreditCents?: number;
   savedCardLabel?: string | null;
-  offer?: PortalOfferDto | null;
 };
 
 function checkoutBackHref(from: string | null | undefined): string {
@@ -47,7 +45,6 @@ export default function ShopCheckoutClient({
   initialPackageId,
   walletCreditCents = 0,
   savedCardLabel = null,
-  offer = null,
 }: ShopCheckoutClientProps) {
   const router = useRouter();
   const isUpgradeFromBilling = from === "billing";
@@ -179,7 +176,7 @@ export default function ShopCheckoutClient({
   }
 
   return (
-    <div className="flex min-h-0 px-4 flex-1 flex-col gap-3 lg:overflow-hidden">
+    <div className="flex w-full min-w-0 flex-col gap-3 px-4 lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <div className="shrink-0">
         <ShopHeader
           fullName={fullName}
@@ -202,12 +199,11 @@ export default function ShopCheckoutClient({
                 ? "Confirm your plan and complete checkout to place your refill order."
                 : "Choose your plan and complete payment."
           }
-          offer={offer}
         />
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:overflow-hidden">
-        <div className="min-h-0 space-y-3 lg:overflow-y-auto lg:pr-1">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:overflow-hidden">
+        <div className="min-w-0 space-y-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <SelectedProductCard product={bootstrap.product} />
           <PlanSelector
             plans={bootstrap.plans}
@@ -262,7 +258,7 @@ export default function ShopCheckoutClient({
           />
         </div>
 
-        <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto">
+        <div className="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
           <OrderSummaryCard
             subtotal={subtotal}
             promoSavings={promoSavings}

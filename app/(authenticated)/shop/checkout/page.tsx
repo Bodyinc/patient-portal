@@ -1,10 +1,15 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { requirePatientSession } from "@/lib/auth/require-patient";
 import { userFacingMessage } from "@/lib/user-message";
 import { getManualRefillBlock } from "@/lib/orders/refill-eligibility";
+import {
+  RENEWAL_CHECKIN_DECLINED_MESSAGE,
+  renewalCheckoutGate,
+} from "@/lib/orders/renewal-checkin";
+import { buildRenewalCheckinHref } from "@/lib/orders/renewal-checkin-href";
 import { getPatientDisplayIdentity } from "@/lib/profile/identity";
-import { fetchActivePortalOffer } from "@/lib/offers/service-data";
 import { fetchShopCheckoutBootstrapData } from "@/lib/shop/service-data";
 import { getCustomerCreditCents, getOrCreateStripeCustomer } from "@/lib/stripe/customers";
 import { formatSavedCardLabel, getDefaultPaymentMethod } from "@/lib/stripe/payment-methods";
@@ -50,6 +55,47 @@ export default async function ShopCheckoutPage({
 
   try {
     const refillBlock = await getManualRefillBlock(user.id, medicineId);
+    const renewalGate = await renewalCheckoutGate(user.id, medicineId, {
+      variantId,
+      packageId,
+      from,
+    });
+    if (renewalGate?.action === "form") redirect(renewalGate.href);
+    if (renewalGate?.action === "declined") {
+      const identity = await getPatientDisplayIdentity(user.id);
+      return (
+        <main className="mx-auto flex w-full max-w-full flex-1 flex-col overflow-x-hidden px-4 py-4 sm:px-6 lg:px-1">
+          <DashboardHeader
+            fullName={identity.fullName}
+            patientId={toPatientId(user.id)}
+            avatarUrl={identity.avatarUrl}
+          />
+          <section className="rounded-[16px] border border-[#E8EEED] bg-white p-5 sm:p-8">
+            <h1 className="text-xl font-medium tracking-[-0.4px] text-[#152A51] sm:text-2xl">
+              Renewal check-in
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#152A51]/80 sm:text-base">
+              {RENEWAL_CHECKIN_DECLINED_MESSAGE}
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href={buildRenewalCheckinHref({ medicineId, variantId, packageId, from })}
+                className="inline-flex h-[46px] items-center justify-center rounded-full bg-[#152A51] px-6 text-sm font-medium text-white hover:bg-[#152A51]/90"
+              >
+                Update answers
+              </Link>
+              <Link
+                href="/billing"
+                className="inline-flex h-[46px] items-center justify-center rounded-full border border-[#152A51]/20 bg-white px-6 text-sm font-medium text-[#152A51] hover:bg-[#F3F6F6]"
+              >
+                Go to Billing
+              </Link>
+            </div>
+          </section>
+        </main>
+      );
+    }
+
     if (refillBlock) {
       const identity = await getPatientDisplayIdentity(user.id);
       return (
@@ -85,7 +131,7 @@ export default async function ShopCheckoutPage({
       );
     }
 
-    const [bootstrap, walletCreditCents, identity, savedCardLabel, offer] = await Promise.all([
+    const [bootstrap, walletCreditCents, identity, savedCardLabel] = await Promise.all([
       fetchShopCheckoutBootstrapData({ medicineId, variantId }),
       getCustomerCreditCents(user.id),
       getPatientDisplayIdentity(user.id),
@@ -104,10 +150,6 @@ export default async function ShopCheckoutPage({
           return null;
         }
       })(),
-      fetchActivePortalOffer().catch((err) => {
-        console.error("[portal_offers] Checkout load failed:", err);
-        return null;
-      }),
     ]);
 
     return (
@@ -122,11 +164,11 @@ export default async function ShopCheckoutPage({
           initialPackageId={packageId}
           walletCreditCents={walletCreditCents}
           savedCardLabel={savedCardLabel}
-          offer={offer}
         />
       </main>
     );
   } catch (error) {
+    if (isNextRedirect(error)) throw error;
     return (
       <main className="mx-auto flex w-full max-w-full flex-1 flex-col overflow-x-hidden px-4 py-4 sm:px-6 lg:h-full lg:min-h-0 lg:overflow-hidden lg:px-1">
         <div className="rounded-[16px] border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -135,4 +177,13 @@ export default async function ShopCheckoutPage({
       </main>
     );
   }
+}
+
+function isNextRedirect(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    String((error as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")
+  );
 }
