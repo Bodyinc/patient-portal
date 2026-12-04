@@ -58,6 +58,44 @@ async function isShopCheckout(
   return Boolean(shop);
 }
 
+async function subscriptionIdsSkippingForm(subscriptionIds: string[]): Promise<Set<string>> {
+  if (subscriptionIds.length === 0) return new Set();
+  const [{ data: subs }, { data: requests }] = await Promise.all([
+    supabaseAdmin.from("subscriptions").select("id, medicine_id").in("id", subscriptionIds),
+    supabaseAdmin
+      .from("medication_requests")
+      .select("subscription_id, medicine_id")
+      .in("subscription_id", subscriptionIds),
+  ]);
+  const medicineIds = [
+    ...new Set(
+      [
+        ...(subs ?? []).map((row) => row.medicine_id),
+        ...(requests ?? []).map((row) => row.medicine_id),
+      ].filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  if (medicineIds.length === 0) return new Set();
+  const { data: meds, error } = await supabaseAdmin
+    .from("medicines")
+    .select("id, skip_consultation_form")
+    .in("id", medicineIds);
+  if (error) return new Set();
+  const skippingMeds = new Set(
+    (meds ?? []).filter((row) => row.skip_consultation_form).map((row) => row.id),
+  );
+  const skipping = new Set<string>();
+  for (const sub of subs ?? []) {
+    if (sub.medicine_id && skippingMeds.has(sub.medicine_id)) skipping.add(sub.id);
+  }
+  for (const request of requests ?? []) {
+    if (request.subscription_id && request.medicine_id && skippingMeds.has(request.medicine_id)) {
+      skipping.add(request.subscription_id);
+    }
+  }
+  return skipping;
+}
+
 function anchorOf(row: ShopSub): string {
   if (row.is_checkout_primary) return row.id;
   return row.checkout_group_id ?? row.id;
@@ -146,7 +184,10 @@ export async function shopSubscriptionIdsWithoutOwnIntake(userId: string): Promi
   if (family.length === 0) return [];
 
   const submitted = await submittedAnchorIds([...new Set(family.map(anchorOf))]);
-  return family.filter((row) => !submitted.has(anchorOf(row))).map((row) => row.id);
+  const skipping = await subscriptionIdsSkippingForm(family.map((row) => row.id));
+  return family
+    .filter((row) => !submitted.has(anchorOf(row)) && !skipping.has(row.id))
+    .map((row) => row.id);
 }
 
 /**
@@ -159,7 +200,8 @@ export async function shopSubscriptionIdsAwaitingOwnIntake(userId: string): Prom
 
   const anchors = [...new Set(family.map(anchorOf))];
   const submitted = await submittedAnchorIds(anchors);
-  const waiting = family.filter((row) => !submitted.has(anchorOf(row)));
+  const skipping = await subscriptionIdsSkippingForm(family.map((row) => row.id));
+  const waiting = family.filter((row) => !submitted.has(anchorOf(row)) && !skipping.has(row.id));
   if (waiting.length === 0) return [];
 
   const waitingIds = waiting.map((row) => row.id);

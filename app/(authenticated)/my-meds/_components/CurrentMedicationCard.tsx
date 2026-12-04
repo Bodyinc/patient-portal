@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 
 import { DEFAULT_MEDICINE_IMAGE, resolveMedicineImageSrc } from "@/lib/intake/medicine-image";
+import { buildRenewalCheckinHref } from "@/lib/orders/renewal-checkin-href";
 import { buildShopCheckoutHref } from "@/lib/shop/checkout-href";
 import { formatPortalDate } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
@@ -61,13 +62,15 @@ export default function CurrentMedicationCard({
 
   function handleRefillRequest() {
     if (!medication.medicineId) return;
+    const links = {
+      medicineId: medication.medicineId,
+      subscriptionId: medication.subscriptionId,
+      variantId: medication.variantId,
+      packageId: medication.packageId,
+      from: "my-meds",
+    };
     router.push(
-      buildShopCheckoutHref({
-        medicineId: medication.medicineId,
-        variantId: medication.variantId,
-        packageId: medication.packageId,
-        from: "my-meds",
-      }),
+      medication.renewalCheckinDue ? buildRenewalCheckinHref(links) : buildShopCheckoutHref(links),
     );
   }
 
@@ -123,16 +126,18 @@ export default function CurrentMedicationCard({
             ))}
           </div>
 
-          {canRefill ? <div className="hidden min-w-[64px] flex-1 lg:block" aria-hidden /> : null}
+          {canRefill || medication.renewalCheckinDue ? (
+            <div className="hidden min-w-[64px] flex-1 lg:block" aria-hidden />
+          ) : null}
 
-          {canRefill ? (
+          {canRefill || medication.renewalCheckinDue ? (
             <div className="flex shrink-0 items-center sm:ml-auto lg:ml-0">
               <button
                 type="button"
                 onClick={handleRefillRequest}
                 className="inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#152A51]/20 bg-white px-5 text-sm font-medium text-[#152A51] hover:bg-[#F3F6F6] sm:w-fit"
               >
-                New Refill Request
+                {canRefill ? "New Refill Request" : "Complete check-in"}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>

@@ -105,6 +105,21 @@ function buildSdkConfig(params: {
   };
 }
 
+async function medicineSkipsConsultationForm(
+  medicineIds: Array<string | null | undefined>,
+): Promise<boolean> {
+  const ids = [...new Set(medicineIds.filter((id): id is string => Boolean(id)))];
+  if (ids.length === 0) return false;
+  const { data, error } = await supabaseAdmin
+    .from("medicines")
+    .select("id, skip_consultation_form")
+    .in("id", ids);
+  if (error) return false;
+  return (data ?? []).some((row) =>
+    Boolean((row as { skip_consultation_form?: boolean }).skip_consultation_form),
+  );
+}
+
 function buildPatientData(params: {
   fullName: string;
   email: string;
@@ -351,7 +366,7 @@ export async function startConsultation(subscriptionId: string): Promise<StartCo
       }
       const { data } = await supabaseAdmin
         .from("medication_requests")
-        .select("id, provider_id")
+        .select("id, provider_id, medicine_id")
         .eq("user_id", user.id)
         .in("subscription_id", [...subscriptionIds]);
       return { requests: data ?? [], subscriptionIds: [...subscriptionIds] };
@@ -396,6 +411,10 @@ export async function startConsultation(subscriptionId: string): Promise<StartCo
     (subscription as { medicines?: { name?: string } | null }).medicines?.name ?? "treatment";
   const coverage = await orderCoverageLabel(subscription.id, planMedicineName);
   const medicineName = coverage.label;
+  // Only this plan's medicine. A skipped consultation must not skip the form for another medicine.
+  const skipConsultationForm = await medicineSkipsConsultationForm([
+    (subscription as { medicine_id?: string | null }).medicine_id,
+  ]);
 
   try {
     const client = await clientSessionForUser({
@@ -439,7 +458,6 @@ export async function startConsultation(subscriptionId: string): Promise<StartCo
           qb_user_id: client.userId,
           qb_appointment_id: appointmentId,
           qb_dialog_id: null,
-          form_submitted: false,
         });
         if (insertError && insertError.code !== "23505") {
           return { ok: false, message: insertError.message };
@@ -491,14 +509,16 @@ export async function startConsultation(subscriptionId: string): Promise<StartCo
       }
 
       // Check if form submission exists on this specific QuickBlox appointment / consultation
-      let hasFormSubmission = Boolean(
-        forThisSub?.form_submitted ||
-        forThisSub?.form_submission_id ||
-        activeVisit?.hasFormSubmission ||
-        activeVisit?.formSubmissionId ||
-        liveStatus?.hasFormSubmission ||
-        liveStatus?.formSubmissionId,
-      );
+      let hasFormSubmission =
+        skipConsultationForm ||
+        Boolean(
+          forThisSub?.form_submitted ||
+          forThisSub?.form_submission_id ||
+          activeVisit?.hasFormSubmission ||
+          activeVisit?.formSubmissionId ||
+          liveStatus?.hasFormSubmission ||
+          liveStatus?.formSubmissionId,
+        );
       let jotformSubmissionId =
         forThisSub?.form_submission_id ||
         activeVisit?.formSubmissionId ||
@@ -635,7 +655,7 @@ export async function startConsultation(subscriptionId: string): Promise<StartCo
       reuseOpenVisit: false,
     });
 
-    const newHasFormSubmission = false;
+    const newHasFormSubmission = skipConsultationForm;
     const newJotformSubmissionId: string | null = null;
     const newJotformSubmittedAt: string | null = null;
     const newIntakeAnswers: IntakeAnswerItem[] = [];
@@ -651,7 +671,7 @@ export async function startConsultation(subscriptionId: string): Promise<StartCo
       heightCm,
       weightKg,
       medicineName,
-      hasFormSubmission: false,
+      hasFormSubmission: skipConsultationForm,
       jotformSubmittedAt: null,
       jotformSubmissionId: null,
       intakeAnswers: [],
@@ -664,7 +684,6 @@ export async function startConsultation(subscriptionId: string): Promise<StartCo
           qb_user_id: client.userId,
           qb_appointment_id: appointment._id,
           qb_dialog_id: appointment.dialog_id ?? null,
-          form_submitted: false,
           updated_at: new Date().toISOString(),
         })
         .eq("id", forThisSub.id);
@@ -681,10 +700,10 @@ export async function startConsultation(subscriptionId: string): Promise<StartCo
 
       return {
         ok: true,
-        alreadyStarted: false,
-        isRoom: false,
+        alreadyStarted: skipConsultationForm,
+        isRoom: skipConsultationForm,
         appointmentId: appointment._id,
-        hasFormSubmission: false,
+        hasFormSubmission: skipConsultationForm,
         embedUrl: buildConsultationEmbedUrl({
           token: client.token,
           appointmentId: appointment._id,
@@ -710,7 +729,6 @@ export async function startConsultation(subscriptionId: string): Promise<StartCo
       qb_user_id: client.userId,
       qb_appointment_id: appointment._id,
       qb_dialog_id: appointment.dialog_id ?? null,
-      form_submitted: false,
     });
 
     if (insertError) {

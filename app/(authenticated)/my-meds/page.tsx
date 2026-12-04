@@ -7,7 +7,6 @@ import {
   fulfillAdditionalPaymentByIntentId,
 } from "@/lib/orders/additional-payment";
 import { fetchMyMedsPageData } from "@/lib/my-meds/service-data";
-import { fetchActivePortalOffer } from "@/lib/offers/service-data";
 import { getPatientDisplayIdentity } from "@/lib/profile/identity";
 import { buildReferralLink, getReferralSummary } from "@/lib/referrals";
 import MyMedsPageClient from "./_components/MyMedsPageClient";
@@ -44,17 +43,13 @@ export default async function MyMedsPage({
   after(() => dispatchUnsentPaidUpgrades(user.id));
 
   try {
-    const [data, referral, offer, identity] = await Promise.all([
+    const [data, referral, identity] = await Promise.all([
       fetchMyMedsPageData(user.id, {
         page,
         pageSize: PAGE_SIZE,
         query,
       }),
       getReferralSummary(user.id),
-      fetchActivePortalOffer().catch((err) => {
-        console.error("[portal_offers] My Meds load failed:", err);
-        return null;
-      }),
       getPatientDisplayIdentity(user.id),
     ]);
 
@@ -68,7 +63,6 @@ export default async function MyMedsPage({
           referralCode={referral?.code ?? "BODYINC"}
           referralLink={referral?.link ?? buildReferralLink("BODYINC")}
           rewardCents={referral?.rewardCents ?? 0}
-          offer={offer}
           paymentJustCompleted={paymentJustCompleted}
         />
       </main>

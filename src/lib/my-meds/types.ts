@@ -13,6 +13,8 @@ export type MyMedsCurrentMedicationDto = {
   imageSrc: string;
   /** Manual refill is open: order delivered, last week of the plan, and not auto-pay. */
   canRequestRefill: boolean;
+  /** Short condition form is required before this renewal is processed. */
+  renewalCheckinDue: boolean;
   trackingNumber: string | null;
   /** Consultation was required and the provider has approved it. */
   consultationApproved: boolean;

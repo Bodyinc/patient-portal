@@ -8,19 +8,19 @@ export default function SelectedProductCard({ product }: { product: CheckoutProd
   const imageSrc = getDbMedicineImageSrc(product.imageSrc);
 
   return (
-    <section className="rounded-[24px] border border-[#E8EEED] bg-white ">
-      <div className="flex items-center gap-3 sm:gap-4">
+    <section className="w-full min-w-0 rounded-[24px] border border-[#E8EEED] bg-white">
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
         <MedicineProductImage
           src={imageSrc}
           alt={product.name}
           squareSize={80}
           frameClassName="rounded-[14px] bg-[#E8EEED]"
         />
-        <div className="min-w-0">
-          <p className="truncate text-lg font-medium tracking-[-0.3px] text-[#152A51] sm:text-[20px]">
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-lg font-medium tracking-[-0.3px] text-[#152A51] sm:text-[20px]">
             {product.name}
           </p>
-          <p className="truncate text-sm text-[#152A51]/75">{product.description}</p>
+          <p className="break-words text-sm text-[#152A51]/75">{product.description}</p>
         </div>
       </div>
     </section>

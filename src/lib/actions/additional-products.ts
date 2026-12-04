@@ -153,6 +153,7 @@ export async function getAdditionalProductOptions(
   if (categoryError) return { ok: false, code: "fetch_error", message: categoryError.message };
 
   const eligibleCategories = (categories ?? []).filter((category) => {
+    if (category.slug === "consultation") return false;
     if (category.id === primaryCategory.id) return false;
     const decision = evaluateCategoryRules(
       sessionResult.session,

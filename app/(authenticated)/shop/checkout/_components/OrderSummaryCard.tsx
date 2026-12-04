@@ -50,9 +50,11 @@ export default function OrderSummaryCard({
           </div>
         ) : null}
       </div>
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-[16px] font-medium text-[#152A51] sm:text-lg">Total Amount</span>
-        <span className="text-[28px] font-medium tracking-[-0.6px] text-[#152A51] sm:text-[32px]">
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <span className="min-w-0 text-[16px] font-medium text-[#152A51] sm:text-lg">
+          Total Amount
+        </span>
+        <span className="shrink-0 text-[28px] font-medium tracking-[-0.6px] text-[#152A51] sm:text-[32px]">
           {formatUsd(total)}
         </span>
       </div>

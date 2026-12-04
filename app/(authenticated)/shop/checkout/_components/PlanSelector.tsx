@@ -13,7 +13,7 @@ export default function PlanSelector({ plans, selectedPlan, onChange }: PlanSele
         <h2 className="text-[26px] font-medium tracking-[-0.4px] text-[#152A51]">
           Choose Your Plan
         </h2>
-        <p className="text-sm text-[#152A51]/70">
+        <p className="break-words text-sm text-[#152A51]/70">
           Select the membership plan that best fits your wellness goals.
         </p>
       </div>
@@ -32,9 +32,9 @@ export default function PlanSelector({ plans, selectedPlan, onChange }: PlanSele
             }`}
           >
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-start gap-3">
+              <div className="flex min-w-0 items-start gap-3">
                 <span
-                  className={`mt-0.5 inline-block h-5 w-5 rounded-full border ${
+                  className={`mt-0.5 inline-block h-5 w-5 shrink-0 rounded-full border ${
                     active ? "border-[#6A9B9C] bg-[#6A9B9C]" : "border-[#BFCBCB]"
                   }`}
                 >
@@ -42,9 +42,9 @@ export default function PlanSelector({ plans, selectedPlan, onChange }: PlanSele
                     <span className="mt-[3px] ml-[3px] block h-2.5 w-2.5 rounded-full bg-white" />
                   ) : null}
                 </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-[16px] font-medium text-[#152A51] sm:text-[17px]">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="break-words text-[16px] font-medium text-[#152A51] sm:text-[17px]">
                       {plan.title}
                     </p>
                     {plan.badge ? (
@@ -53,7 +53,7 @@ export default function PlanSelector({ plans, selectedPlan, onChange }: PlanSele
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-sm text-[#152A51]/70">{plan.subtitle}</p>
+                  <p className="break-words text-sm text-[#152A51]/70">{plan.subtitle}</p>
                 </div>
               </div>
               <p className="shrink-0 text-[20px] font-medium tracking-[-0.3px] text-[#152A51]">

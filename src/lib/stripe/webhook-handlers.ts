@@ -327,6 +327,16 @@ async function handleInvoicePaid(
         .update({ session_id: sessionId })
         .eq("id", subRow.id);
     }
+    // The order is created by the payment trigger, which only copies a session
+    // already stored on the subscription. If the signup form is linked a moment
+    // later, write it onto the order too. Assignment still waits for the JotForm.
+    if (subRow?.id) {
+      await supabaseAdmin
+        .from("medication_requests")
+        .update({ session_id: sessionId, updated_at: new Date().toISOString() })
+        .eq("subscription_id", subRow.id)
+        .is("session_id", null);
+    }
     await supabaseAdmin
       .from("intake_sessions")
       .update({ status: "completed" })

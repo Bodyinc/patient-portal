@@ -159,7 +159,7 @@ export default function OrderSummary({
         </div>
 
         <div className="mt-5">
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex min-w-0 items-center gap-2 max-sm:pr-14">
             <input
               value={promoCode}
               onChange={(e) => onPromoCodeChange(e.target.value)}

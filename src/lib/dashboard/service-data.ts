@@ -141,6 +141,7 @@ async function fetchClaimedIntakeExtras(userId: string): Promise<{
         imageSrc: toDbImageSrc(medicine.image_url),
         consultationStatus: "none",
         canRequestRefill: false,
+        renewalCheckinDue: false,
         trackingNumber: null,
         consultationApproved: false,
       }
@@ -308,6 +309,15 @@ export async function fetchDashboardPageData(userId: string): Promise<DashboardP
     }
   }
 
+  if (!intakeSubmitted && currentMed?.medicineId) {
+    const { data: flagged, error: flagError } = await supabaseAdmin
+      .from("medicines")
+      .select("skip_consultation_form")
+      .eq("id", currentMed.medicineId)
+      .maybeSingle();
+    if (!flagError && flagged?.skip_consultation_form) intakeSubmitted = true;
+  }
+
   const checkoutMeds = currentMed
     ? visibleMeds.filter((med) =>
         currentMed.checkoutGroupId
@@ -337,6 +347,7 @@ export async function fetchDashboardPageData(userId: string): Promise<DashboardP
         imageSrc: toDbImageSrc(currentMed.imageSrc),
         consultationStatus,
         canRequestRefill: currentMed.canRequestRefill,
+        renewalCheckinDue: currentMed.renewalCheckinDue,
         trackingNumber: currentMed.trackingNumber,
         consultationApproved: currentMed.consultationApproved,
       }

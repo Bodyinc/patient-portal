@@ -1,7 +1,6 @@
 import { requirePatientSession } from "@/lib/auth/require-patient";
 import { userFacingMessage } from "@/lib/user-message";
 import { listAutopayMedicineIds } from "@/lib/orders/refill-eligibility";
-import { fetchActivePortalOffer } from "@/lib/offers/service-data";
 import { getPatientDisplayIdentity } from "@/lib/profile/identity";
 import { fetchShopCatalogData, fetchShopCategoriesData } from "@/lib/shop/service-data";
 import type { ShopSortOption } from "@/lib/shop/types";
@@ -40,7 +39,7 @@ export default async function ShopPage({
   const searchQuery = (resolvedSearchParams.q ?? "").trim();
 
   try {
-    const [categories, list, offer, identity, autopayMedicineIds] = await Promise.all([
+    const [categories, list, identity, autopayMedicineIds] = await Promise.all([
       fetchShopCategoriesData(),
       fetchShopCatalogData({
         categorySlug: category,
@@ -48,10 +47,6 @@ export default async function ShopPage({
         page: 1,
         pageSize: CATALOG_LIMIT,
         searchQuery,
-      }),
-      fetchActivePortalOffer().catch((err) => {
-        console.error("[portal_offers] Shop load failed:", err);
-        return null;
       }),
       getPatientDisplayIdentity(user.id),
       listAutopayMedicineIds(user.id).catch((err) => {
@@ -70,7 +65,6 @@ export default async function ShopPage({
             fullName={identity.fullName}
             patientId={patientId}
             avatarUrl={identity.avatarUrl}
-            offer={offer}
             autopayMedicineIds={autopayMedicineIds}
           />
         </div>
